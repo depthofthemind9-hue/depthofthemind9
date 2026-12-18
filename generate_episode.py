@@ -4,7 +4,7 @@ from google.genai import types
 
 API_KEY = os.environ["GEMINI_API_KEY"]
 client = genai.Client(api_key=API_KEY)
-TEXT_MODEL = "gemini-2.5-flash"
+TEXT_MODEL = "gemini-3.5-flash"
 
 CHANNEL = "Depths of the Mind"
 LANGUAGE = "English"
