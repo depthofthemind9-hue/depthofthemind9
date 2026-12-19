@@ -1,4 +1,5 @@
 import os, json, re, sys
+import time
 from google import genai
 from google.genai import types
 
@@ -20,8 +21,19 @@ def ask(prompt, as_json=False):
         temperature=0.9,
         response_mime_type="application/json" if as_json else "text/plain",
     )
-    r = client.models.generate_content(model=TEXT_MODEL, contents=prompt, config=cfg)
-    return r.text
+    wait = 20
+    for attempt in range(8):
+        try:
+            r = client.models.generate_content(model=TEXT_MODEL, contents=prompt, config=cfg)
+            return r.text
+        except Exception as e:
+            msg = str(e)
+            busy = "503" in msg or "UNAVAILABLE" in msg or "429" in msg or "RESOURCE_EXHAUSTED" in msg
+            if not busy or attempt == 7:
+                raise
+            print(f"server busy, retry {attempt + 1} in {wait}s")
+            time.sleep(wait)
+            wait = min(wait * 2, 240)
 
 def pick_topic(done):
     p = f"Suggest ONE fresh episode topic for the channel. Already done: {done}. Return JSON: {{\"topic\": \"...\"}}"
