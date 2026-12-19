@@ -60,9 +60,36 @@ def parse_json(text):
     return json.loads(t)
 
 
+def first_of(data, kind):
+    if isinstance(data, kind):
+        return data
+    if isinstance(data, list):
+        return data[0]
+    if not isinstance(data, dict):
+        raise ValueError('unexpected reply type')
+    for v in data.values():
+        if isinstance(v, kind):
+            return v
+    raise ValueError('reply has no ' + kind.__name__)
+
+
+def ask_json(prompt, kind=None):
+    last = None
+    for _ in range(3):
+        try:
+            data = parse_json(ask(prompt, True))
+            if kind is None:
+                return data
+            return first_of(data, kind)
+        except ValueError as e:
+            last = e
+            print('bad reply, asking again')
+    raise last
+
+
 def pick_topic(done):
     p = 'Suggest ONE fresh episode topic for the channel, written in Arabic. Already done: ' + done + '. Return JSON: {"topic": "..."}'
-    return parse_json(ask(p, True))['topic']
+    return ask_json(p, str)
 
 
 def write_outline(topic):
@@ -70,16 +97,18 @@ def write_outline(topic):
          'Create an outline for a 25 minute video as 8 parts. '
          'Return JSON: {"parts": [{"title": "...", "summary": "..."}]}\n'
          'Part 1 must be a powerful hook and a story. Last part must be a hopeful conclusion.')
-    return parse_json(ask(p, True))['parts']
+    return ask_json(p, list)
 
 
 def write_part(topic, parts, chunks, i):
     part = parts[i]
+    if not isinstance(part, dict):
+        part = {'title': str(part), 'summary': ''}
     so_far = '\n'.join(chunks)[-1500:]
     p = ('Topic: ' + topic + '\n'
          'Full outline: ' + json.dumps(parts, ensure_ascii=False) + '\n'
          'Script written so far (last 1500 characters): ' + so_far + '\n'
-         'Now write ONLY part ' + str(i + 1) + ': ' + part.get('title', '') + ' - ' + part.get('summary', '') + '\n'
+         'Now write ONLY part ' + str(i + 1) + ': ' + str(part.get('title', '')) + ' - ' + str(part.get('summary', '')) + '\n'
          'Length: 550 to 650 words of narration. Continue smoothly, no repeated intro.')
     return ask(p).strip()
 
@@ -96,7 +125,7 @@ def write_package(topic, chunks):
          '- tags: list of 15 keywords\n'
          '- hashtags: list of 3 to 5 hashtags\n'
          '- thumbnail: {"text": "2 to 4 words", "image_prompt": "detailed thumbnail image description in English"}')
-    return parse_json(ask(p, True))
+    return ask_json(p)
 
 
 if __name__ == '__main__':
