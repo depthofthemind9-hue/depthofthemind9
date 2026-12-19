@@ -29,6 +29,19 @@ def ask(prompt, as_json=False):
         except Exception as e:
             msg = str(e)
             daily = "PerDay" in msg or "per day" in msg
+            busy = "503" in msg or "UNAVAILABLE" in msg or "429" in msg or "RESOURCE_EXHAUSTED" in msg
+            if daily or not busy or attempt == 7:
+                raise
+            print(f"server busy, retry {attempt + 1} in {wait}s")
+            time.sleep(wait)
+            wait = min(wait * 2, 240)
+    for attempt in range(8):
+        try:
+            r = client.models.generate_content(model=TEXT_MODEL, contents=prompt, config=cfg)
+            return r.text
+        except Exception as e:
+            msg = str(e)
+            daily = "PerDay" in msg or "per day" in msg
 busy = "503" in msg or "UNAVAILABLE" in msg or "429" in msg or "RESOURCE_EXHAUSTED" in msg
 if daily or not busy or attempt == 7:
                 raise
