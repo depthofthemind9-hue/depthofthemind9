@@ -28,8 +28,9 @@ def ask(prompt, as_json=False):
             return r.text
         except Exception as e:
             msg = str(e)
-            busy = "503" in msg or "UNAVAILABLE" in msg or "429" in msg or "RESOURCE_EXHAUSTED" in msg
-            if not busy or attempt == 7:
+            daily = "PerDay" in msg or "per day" in msg
+busy = "503" in msg or "UNAVAILABLE" in msg or "429" in msg or "RESOURCE_EXHAUSTED" in msg
+if daily or not busy or attempt == 7:
                 raise
             print(f"server busy, retry {attempt + 1} in {wait}s")
             time.sleep(wait)
