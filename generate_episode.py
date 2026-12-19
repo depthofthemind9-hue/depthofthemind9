@@ -8,12 +8,12 @@ client = genai.Client(api_key=API_KEY)
 TEXT_MODEL = "gemini-3.5-flash"
 
 CHANNEL = "Depths of the Mind"
-LANGUAGE = "English"
+LANGUAGE = "Arabic"
 
 SYSTEM = f"""You are the head writer of the YouTube channel '{CHANNEL}', a deep-dive psychology channel about personality types, narcissism, shadow work and the human mind.
 Write in {LANGUAGE}. Style: cinematic storytelling, strong emotional hook, second person, calm and intimate narrator voice.
 FACT RULES: Only cite real psychologists and real concepts (Carl Jung, Freud, Alfred Adler, Karen Horney, Heinz Kohut, Otto Kernberg, Kristin Neff, etc). Never invent studies, statistics or quotes. If unsure, describe the idea in your own words instead of quoting. Do not give medical diagnosis. Add a short gentle disclaimer near the end.
-No stage directions inside the narration. Narration only, plain paragraphs."""
+No stage directions inside the narration. Narration only, plain paragraphs.Write all narration, titles, description, tags and hashtags in Modern Standard Arabic, simple and clear. Keep image prompts in English."""
 
 def ask(prompt, as_json=False):
     cfg = types.GenerateContentConfig(
