@@ -6,7 +6,7 @@ on:
 jobs:
   generate:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 170
     steps:
       - uses: actions/checkout@v4
 
@@ -41,6 +41,9 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: python make_images.py episode
 
+      - name: Make video
+        run: python make_video.py episode
+
       - name: Save progress
         if: always()
         uses: actions/cache/save@v4
@@ -53,4 +56,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: episode
-          path: episode/
+          path: |
+            episode/final.mp4
+            episode/thumbnail_1280.jpg
+            episode/episode.json
+            episode/script.txt
+            episode/images/
