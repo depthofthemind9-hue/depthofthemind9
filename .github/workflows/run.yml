@@ -6,7 +6,7 @@ on:
 jobs:
   generate:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
 
@@ -23,7 +23,7 @@ jobs:
             episode-
 
       - name: Install packages
-        run: pip install google-genai edge-tts
+        run: pip install google-genai edge-tts requests
 
       - name: Generate episode
         env:
@@ -34,6 +34,12 @@ jobs:
         run: |
           sudo apt-get install -y ffmpeg
           python make_voice.py episode
+
+      - name: Make images
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python make_images.py episode
 
       - name: Save progress
         if: always()
