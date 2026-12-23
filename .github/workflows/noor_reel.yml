@@ -52,7 +52,7 @@ jobs:
           YT_CLIENT_ID: ${{ secrets.NOOR_YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.NOOR_YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.NOOR_YT_REFRESH_TOKEN }}
-          PRIVACY: private
+          PRIVACY: public
         run: python reel_upload.py noor_reel
 
       - name: Save progress
