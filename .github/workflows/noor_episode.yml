@@ -12,7 +12,7 @@ on:
 jobs:
   episode:
     runs-on: ubuntu-latest
-    timeout-minutes: 170
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
 
@@ -43,7 +43,7 @@ jobs:
         run: python -u noor_episode.py write
 
       - name: Make voice
-        run: python -u noor_episode.py voice
+        run: for i in 1 2 3; do python -u noor_episode.py voice && exit 0; sleep 600; done; exit 1
 
       - name: Make images
         env:
