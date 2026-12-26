@@ -2,12 +2,16 @@ name: Daily reel
 
 on:
   schedule:
-    - cron: '0 15 * * *'
+    - cron: '0 7,12,18 * * *'
   workflow_dispatch:
     inputs:
       privacy:
         description: 'private, unlisted or public'
         default: 'public'
+
+permissions:
+  contents: read
+  actions: write
 
 jobs:
   reel:
@@ -37,6 +41,7 @@ jobs:
       - name: Install packages
         run: |
           pip install google-genai edge-tts requests
+          sudo apt-get update
           sudo apt-get install -y ffmpeg
 
       - name: Write the reel
@@ -68,12 +73,8 @@ jobs:
             reel_topics_done.txt
           key: reel-${{ github.run_id }}
 
-      - name: Save results
+      - name: Keep the schedules alive
         if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: reel
-          path: |
-            reel/reel.mp4
-            reel/reel.json
-            reel/uploaded.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: for f in reel.yml noor_reel.yml run.yml noor_episode.yml; do gh workflow enable $f || true; done
