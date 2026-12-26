@@ -1,88 +1,47 @@
 import glob, json, os, sys
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageEnhance, ImageFont, ImageOps
 import arabic_reshaper
 from bidi.algorithm import get_display
 
-W, H = 1280, 720
-
-
-def find_font():
-    names = glob.glob('/usr/share/fonts/**/NotoSansArabic*Bold*.ttf', recursive=True)
-    names += glob.glob('/usr/share/fonts/**/NotoSansArabic*.ttf', recursive=True)
-    names += glob.glob('/usr/share/fonts/**/*Amiri*Bold*.ttf', recursive=True)
-    names += glob.glob('/usr/share/fonts/**/*Arabic*.ttf', recursive=True)
-    if not names:
-        sys.exit('no Arabic font found')
-    return names[0]
-
-
-def get_font(path, size):
-    f = ImageFont.truetype(path, size, layout_engine=ImageFont.Layout.BASIC)
-    try:
-        f.set_variation_by_name('Bold')
-    except Exception:
-        pass
-    return f
-
-
-def shape(text):
-    return get_display(arabic_reshaper.reshape(text))
-
-
-def wrap(words, font, draw, maxw):
-    lines = []
-    cur = ''
-    for w in words:
-        t = (cur + ' ' + w).strip()
-        if cur and draw.textlength(shape(t), font=font) > maxw:
-            lines.append(cur)
-            cur = w
-        else:
-            cur = t
-    if cur:
-        lines.append(cur)
-    return lines
-
 
 def main(folder):
-    data = json.load(open(folder + '/episode.json', encoding='utf-8'))
-    th = data.get('thumbnail')
-    if not isinstance(th, dict):
-        th = {}
-    text = str(th.get('text') or data.get('title') or data.get('hook') or '').strip()
-    words = text.split()[:6]
-    img = Image.open(folder + '/images/thumbnail.jpg').convert('RGB')
-    scale = max(W / img.width, H / img.height)
-    img = img.resize((int(img.width * scale) + 1, int(img.height * scale) + 1))
-    left = (img.width - W) // 2
-    top = int((img.height - H) * 0.4)
-    img = img.crop((left, top, left + W, top + H))
-    grad = Image.new('L', (1, H))
-    for y in range(H):
-        a = 0 if y < H * 0.35 else int(215 * (y - H * 0.35) / (H * 0.65))
-        grad.putpixel((0, y), a)
-    grad = grad.resize((W, H))
-    img.paste(Image.new('RGB', (W, H), (0, 0, 0)), (0, 0), grad)
+    path = folder + '/episode.json'
+    data = json.load(open(path, encoding='utf-8'))
+    if not data.get('polished'):
+        data['description'] = (str(data.get('title', '')) + '\n\n' + str(data.get('description', ''))
+                               + '\n\nاشترك وفعّل الجرس ليصلك كل جديد.')
+        data['polished'] = True
+        json.dump(data, open(path, 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
+    th = data.get('thumbnail') if isinstance(data.get('thumbnail'), dict) else {}
+    words = str(th.get('text') or data.get('title') or '').split()[:3]
+    img = ImageOps.fit(Image.open(folder + '/images/thumbnail.jpg').convert('RGB'), (1280, 720), Image.LANCZOS)
+    img = ImageEnhance.Color(img).enhance(1.25)
+    img = ImageEnhance.Contrast(img).enhance(1.15)
+    img = ImageEnhance.Sharpness(img).enhance(1.5)
+    grad = Image.new('L', (1, 720))
+    for y in range(720):
+        grad.putpixel((0, y), max(0, int(230 * (y - 270) / 450)))
+    img.paste((0, 0, 0), (0, 0), grad.resize((1280, 720)))
     draw = ImageDraw.Draw(img)
-    path = find_font()
-    size = 180
+    fonts = glob.glob('/usr/share/fonts/**/NotoSansArabic*Bold*.ttf', recursive=True)
+    fonts += glob.glob('/usr/share/fonts/**/*Arabic*.ttf', recursive=True)
+    lines = [' '.join(words[:-1]), words[-1]] if len(words) > 1 else words
+    lines = [get_display(arabic_reshaper.reshape(t)) for t in lines]
+    size = 220
     while True:
-        font = get_font(path, size)
-        lines = wrap(words, font, draw, W - 140)
-        line_h = int(size * 1.35)
-        if (len(lines) <= 2 and line_h * len(lines) <= 360) or size <= 50:
+        font = ImageFont.truetype(fonts[0], size, layout_engine=ImageFont.Layout.BASIC)
+        if (all(draw.textlength(t, font=font) <= 1180 for t in lines) and size * 1.3 * len(lines) <= 450) or size <= 60:
             break
         size -= 8
-    y = H - line_h * len(lines) - 50
-    for ln in lines:
-        s = shape(ln)
-        w = draw.textlength(s, font=font)
-        draw.text(((W - w) / 2, y), s, font=font, fill=(255, 214, 0),
-                  stroke_width=max(6, size // 18), stroke_fill=(0, 0, 0))
-        y += line_h
-    out = folder + '/thumbnail_1280.jpg'
-    img.save(out, quality=92)
-    print('saved', out, 'font size', size, 'lines', len(lines))
+    y = 700 - size * 1.3 * len(lines)
+    for i, t in enumerate(lines):
+        x = (1280 - draw.textlength(t, font=font)) / 2
+        color = (255, 214, 0) if i == len(lines) - 1 else (255, 255, 255)
+        draw.text((x + 8, y + 10), t, font=font, fill=(0, 0, 0), stroke_width=14, stroke_fill=(0, 0, 0))
+        draw.text((x, y), t, font=font, fill=color, stroke_width=10, stroke_fill=(0, 0, 0))
+        y += size * 1.3
+    img.save(folder + '/thumbnail_1280.jpg', quality=93)
+    print('saved thumbnail', size)
 
 
 if __name__ == '__main__':
