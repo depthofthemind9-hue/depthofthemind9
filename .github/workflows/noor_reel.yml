@@ -2,7 +2,7 @@ name: Noor reel
 
 on:
   schedule:
-    - cron: '0 17 * * *'
+    - cron: '0 4,10,17 * * *'
   workflow_dispatch:
 
 jobs:
@@ -33,6 +33,7 @@ jobs:
       - name: Install packages
         run: |
           pip install google-genai edge-tts requests
+          sudo apt-get update
           sudo apt-get install -y ffmpeg
 
       - name: Write the reel
@@ -63,12 +64,3 @@ jobs:
             noor_reel
             noor_used.txt
           key: noor-reel-${{ github.run_id }}
-
-      - name: Save results
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: noor-reel
-          path: |
-            noor_reel/reel.mp4
-            noor_reel/reel.json
